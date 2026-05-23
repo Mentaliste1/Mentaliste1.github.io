@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SaaS Portfolio Studio | Master Edition V10</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&amp;family=Playfair+Display:ital,wght@0,700;1,700&amp;family=Plus+Jakarta+Sans:wght@400;600;800&amp;family=Space+Grotesk:wght@400;700&amp;family=Cinzel:wght@600;800&amp;display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">
+    
+    <style>
+        /* =========================================
+           1. CONFIGURATION CORE & THÈME INTERFACE
+           ========================================= */
+        :root {
+            --ui-bg: #ffffff; --ui-surface: #f3f4f6; --ui-border: #e5e7eb;
+            --ui-text: #111827; --ui-muted: #6b7280; --ui-accent: #000000;
+        }
+
+        /* --- NOUVEAU: VARIABLES DU MODE SOMBRE POUR L'ÉDITEUR --- */
+        body.editor-dark-mode {
+            --ui-bg: #111827; --ui-surface: #1f2937; --ui-border: #374151;
+            --ui-text: #f9fafb; --ui-muted: #9ca3af; --ui-accent: #38bdf8;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { display: flex; height: 100dvh; width: 100vw; overflow: hidden; background: #e5e7eb; font-family: 'Inter', sans-serif; transition: background 0.3s, color 0.3s; }
+
+        #security-screen {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh; background: #000000; z-index: 9999; 
+            display: flex; flex-direction: column; justify-content: center; align-items: center; color: white; font-family: 'Space Grotesk', sans-serif;
+        }
+        .security-box { background: #111; padding: 40px; border-radius: 16px; border: 1px solid #333; text-align: center; width: 90%; max-width: 400px; }
+        .security-input { width: 100%; padding: 15px; margin: 20px 0; background: #000; border: 1px solid #444; color: #06b6d4; font-size: 18px; text-align: center; border-radius: 8px; outline: none; }
+        
+        #app-container { display: none; width: 100%; height: 100%; flex-direction: row; }
+
+        /* =========================================
+           2. PANNEAU ÉDITEUR (STUDIO UI)
+           ========================================= */
+        .editor-panel { width: 420px; height: 100%; background: var(--ui-bg); border-right: 1px solid var(--ui-border); display: flex; flex-direction: column; z-index: 100; box-shadow: 4px 0 24px rgba(0,0,0,0.04); transition: 0.3s; }
+        .editor-header { padding: 16px 20px; border-bottom: 1px solid var(--ui-border); display: flex; justify-content: space-between; align-items: center; }
+        .editor-header h1 { font-size: 15px; font-weight: 800; font-family: 'Plus Jakarta Sans', sans-serif; color: var(--ui-text); }
+        .header-actions { display: flex; gap: 8px; align-items: center; }
+        
+        /* --- NOUVEAU: STYLES DU MENU DÉROULANT (DROPDOWN) --- */
+        .dropdown { position: relative; display: inline-block; }
+        .dropdown-menu {
+            display: none; position: absolute; right: 0; top: calc(100% + 8px);
+            background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15); flex-direction: column;
+            min-width: 220px; z-index: 200; overflow: hidden;
+        }
+        .dropdown-menu.show { display: flex; animation: fade 0.2s ease; }
+        .dropdown-item {
+            padding: 14px 16px; background: transparent; border: none; border-bottom: 1px solid var(--ui-border);
+            text-align: left; font-size: 12px; font-weight: 600; color: var(--ui-text);
+            cursor: pointer; display: flex; align-items: center; gap: 10px; transition: 0.2s;
+        }
+        .dropdown-item:last-child { border-bottom: none; }
+        .dropdown-item:hover { background: var(--ui-surface); color: var(--ui-accent); }
+
+        .btn-icon { width: 34px; height: 34px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 8px; border: 1px solid var(--ui-border); background: transparent; color: var(--ui-text); cursor: pointer; transition: 0.2s; }
+        .btn-icon:hover { background: var(--ui-surface); }
+
+        .tabs { display: flex; background: var(--ui-surface); border-bottom: 1px solid var(--ui-border); }
+        .tab-btn { flex: 1; padding: 14px 0; border: none; background: none; font-size: 11px; font-weight: 700; color: var(--ui-muted); cursor: pointer; border-bottom: 2px solid transparent; text-transform: uppercase; letter-spacing: 0.5px; transition: 0.2s; }
+        .tab-btn.active { color: var(--ui-accent); border-bottom-color: var(--ui-accent); background: var(--ui-bg); }
+        
+        .editor-content { flex: 1; overflow-y: auto; padding: 24px; }
+        .editor-content::-webkit-scrollbar { width: 4px; }
+        .editor-content::-webkit-scrollbar-thumb { background: var(--ui-muted); border-radius: 10px; }
+        
+        .tab-pane { display: none; animation: fade 0.3s ease; }
+        .tab-pane.active { display: block; }
+        
+        .section-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--ui-muted); font-weight: 700; margin: 24px 0 16px; display: flex; align-items: center; gap: 6px; }
+        .section-title:first-child { margin-top: 0; }
+        .input-group { margin-bottom: 16px; }
+        .input-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; color: var(--ui-text); }
+        .input-control, .select-control { width: 100%; padding: 12px 14px; border: 1px solid var(--ui-border); border-radius: 10px; font-size: 13px; outline: none; background: var(--ui-surface); color: var(--ui-text); transition: 0.2s; }
+        .input-control:focus, .select-control:focus { border-color: var(--ui-accent); background: var(--ui-bg); }
+        textarea.input-control { min-height: 90px; resize: none; }
+        
+        .btn { padding: 10px 14px; border-radius: 8px; border: none; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+        .btn-primary { background: var(--ui-accent); color: #fff; }
+        .btn-outline { border: 1px dashed var(--ui-border); background: transparent; color: var(--ui-text); width: 100%; margin-top: 10px; }
+        .btn-danger { background: #fee2e2; color: #ef4444; width: 32px; height: 32px; border-radius: 6px; padding: 0; }
+
+        .theme-grid, .layout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: 10px; }
+        .theme-card, .layout-card { border: 1px solid var(--ui-border); border-radius: 12px; padding: 12px; cursor: pointer; background: var(--ui-bg); color: var(--ui-text); transition: 0.2s; text-align: center; }
+        .theme-card.active, .layout-card.active { border-color: var(--ui-accent); box-shadow: 0 0 0 2px var(--ui-accent); background: var(--ui-surface); }
+        .theme-preview-box { height: 40px; border-radius: 6px; margin-bottom: 8px; }
+        .theme-name { font-size: 12px; font-weight: 700; }
+        .theme-cat { font-size: 9px; color: var(--ui-muted); text-transform: uppercase; }
+        .layout-icon { font-size: 20px; color: var(--ui-muted); margin-bottom: 5px; }
+        .layout-card.active .layout-icon { color: var(--ui-accent); }
+
+        #custom-builder-controls { margin-top: 16px; padding: 16px; background: var(--ui-surface); border-radius: 12px; border: 1px solid var(--ui-border); display: none; }
+        .project-edit-card { background: var(--ui-bg); border: 1px solid var(--ui-border); border-radius: 12px; padding: 16px; margin-bottom: 16px; position: relative; }
+        .inline-uploader { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+        .inline-img-preview { width: 50px; height: 50px; object-fit: cover; border-radius: 8px; border: 1px solid var(--ui-border); }
+
+        /* =========================================
+           3. PRÉVISUALISATION GRAPHIQUE
+           ========================================= */
+        .preview-wrapper { flex: 1; padding: 30px; display: flex; justify-content: center; align-items: center; }
+        .browser-mockup { width: 100%; max-width: 1280px; height: 100%; background: #ffffff; border-radius: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.2); display: flex; flex-direction: column; overflow: hidden; }
+        .browser-header { height: 40px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; padding: 0 16px; gap: 8px; flex-shrink: 0; }
+        .browser-dot { width: 10px; height: 10px; border-radius: 50%; background: #cbd5e1; }
+        .portfolio-viewport { flex: 1; overflow-y: auto; overflow-x: hidden; scroll-behavior: smooth; position: relative; }
+
+        .editable-img-wrapper { position: relative; display: inline-block; width: 100%; height: 100%; overflow: hidden; cursor: pointer; }
+        .editable-img-wrapper::after {
+            content: "📸 Remplacer"; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.6); color: white; display: flex; justify-content: center; align-items: center;
+            font-size: 14px; font-weight: 600; opacity: 0; transition: 0.2s; backdrop-filter: blur(2px); pointer-events: none;
+        }
+        .editable-img-wrapper:hover::after { opacity: 1; }
+
+        /* =========================================
+           4. SQUELETTE DE BASE & LAYOUTS
+           ========================================= */
+        .pf-container { max-width: 1200px; margin: 0 auto; padding: 80px 40px; transition: 0.3s; }
+        .pf-hero { display: flex; align-items: center; gap: 60px; min-height: 60vh; transition: 0.3s; }
+        .pf-hero-content { flex: 1; }
+        .pf-hero-img-wrap { flex-shrink: 0; position: relative; }
+        .pf-profile-img { object-fit: cover; width: 100%; height: 100%; transition: 0.3s; }
+        
+        .pf-role { display: inline-block; margin-bottom: 20px; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 2px; }
+        .pf-name { margin-bottom: 24px; line-height: 1.1; transition: 0.3s; }
+        .pf-bio { line-height: 1.7; margin-bottom: 40px; font-size: 18px; }
+        .pf-contact-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; font-weight: 600; transition: 0.3s; }
+        
+        .pf-projects-wrap { transition: 0.3s; }
+        .pf-section-title { margin: 100px 0 50px; font-size: 32px; font-weight: 800; }
+        .pf-projects { display: grid; gap: 40px; grid-template-columns: var(--pf-grid-cols, repeat(auto-fit, minmax(320px, 1fr))); }
+        .pf-project-card { display: flex; flex-direction: column; overflow: hidden; transition: 0.3s; }
+        .pf-project-img { width: 100%; object-fit: cover; }
+        .pf-project-info { display: flex; flex-direction: column; }
+        .pf-project-title { margin-bottom: 12px; font-size: 24px; font-weight: 700; }
+        .pf-project-desc { line-height: 1.6; opacity: 0.8; font-size: 15px; }
+
+        /* MOTEUR D'ARCHITECTURE (LAYOUTS) */
+        .layout-classic .pf-hero { flex-direction: row; }
+        .layout-reverse .pf-hero { flex-direction: row-reverse; }
+        .layout-centered .pf-hero { flex-direction: column; text-align: center; justify-content: center; }
+        .layout-centered .pf-hero-img-wrap { order: -1; margin-bottom: 20px; }
+        .layout-centered .pf-hero-content { display: flex; flex-direction: column; align-items: center; }
+        .layout-split .pf-container { display: flex; max-width: 100%; padding: 0; align-items: stretch; min-height: 100vh; }
+        .layout-split .pf-hero { width: 45%; padding: 60px; position: sticky; top: 0; height: 100vh; flex-direction: column; justify-content: center; margin: 0; }
+        .layout-split .pf-hero-img-wrap { margin-bottom: 30px; }
+        .layout-split .pf-projects-wrap { width: 55%; padding: 60px; background: rgba(0,0,0,0.02); }
+        .layout-split .pf-section-title { margin-top: 0; }
+        .layout-sidebar .pf-container { display: flex; gap: 60px; max-width: 1400px; }
+        .layout-sidebar .pf-hero { width: 300px; flex-direction: column; align-items: flex-start; position: sticky; top: 80px; height: fit-content; min-height: auto; }
+        .layout-sidebar .pf-profile-img { width: 150px; height: 150px; border-radius: 50% !important; margin-bottom: 20px; }
+        .layout-sidebar .pf-name { font-size: 32px; }
+        .layout-sidebar .pf-projects-wrap { flex: 1; }
+        .layout-sidebar .pf-section-title { margin-top: 0; }
+        .layout-herobg .pf-hero { position: relative; justify-content: center; text-align: center; color: white !important; padding: 100px 40px; border-radius: 24px; overflow: hidden; margin-top: 20px; }
+        .layout-herobg .pf-hero-content { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; }
+        .layout-herobg .pf-hero-img-wrap { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 1; }
+        .layout-herobg .pf-profile-img { filter: brightness(0.4); border-radius: 0 !important; }
+        .layout-herobg .pf-role, .layout-herobg .pf-name, .layout-herobg .pf-bio { color: white !important; }
+        .layout-zigzag .pf-projects { display: flex; flex-direction: column; gap: 60px; }
+        .layout-zigzag .pf-project-card { flex-direction: row; align-items: center; gap: 40px; }
+        .layout-zigzag .pf-project-card:nth-child(even) { flex-direction: row-reverse; }
+        .layout-zigzag .editable-img-wrapper { width: 50%; height: 350px; }
+        .layout-zigzag .pf-project-img { height: 100%; }
+        .layout-zigzag .pf-project-info { width: 50%; padding: 0 20px; }
+        .layout-minimal .pf-hero { align-items: flex-start; }
+        .layout-minimal .pf-name { font-size: 80px; letter-spacing: -3px; font-weight: 800; }
+        .layout-minimal .pf-hero-img-wrap { display: none; }
+        .layout-masonry .pf-projects { grid-template-columns: repeat(3, 1fr); align-items: start; }
+        .layout-masonry .pf-project-card:nth-child(2n) { margin-top: 40px; }
+        .layout-custom .pf-hero { flex-direction: var(--pf-hero-dir, row); text-align: var(--pf-hero-align, left); }
+
+        /* =========================================
+           5. THÈMES VISUELS (COULEURS/POLICES)
+           ========================================= */
+        .theme-luxury { background: #050505; color: #ffffff; font-family: 'Cinzel', serif; }
+        .theme-luxury .pf-role { color: #d4af37; border-bottom: 1px solid #d4af37; padding-bottom: 4px; }
+        .theme-luxury .pf-name { text-transform: uppercase; letter-spacing: 2px; font-size: 5vw;}
+        .theme-luxury .pf-bio { font-family: 'Inter', sans-serif; font-weight: 300; opacity: 0.7; }
+        .theme-luxury .pf-profile-img { width: 320px; height: 440px; }
+        .theme-luxury .pf-contact-btn { font-family: 'Inter', sans-serif; background: transparent; color: #d4af37; border: 1px solid #d4af37; padding: 16px 32px; }
+        .theme-luxury .pf-project-card { border: 1px solid #1a1a1a; padding: 20px; background: #0d0d0d; }
+        .theme-luxury .pf-project-img { height: 260px; filter: grayscale(40%); }
+        .theme-luxury .pf-project-info { padding-top: 20px; font-family: 'Inter', sans-serif; }
+        .theme-luxury .pf-project-title { color: #d4af37; }
+
+        .theme-bento { background: #f4f5f7; color: #1e293b; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .theme-bento .pf-hero { background: white; border-radius: 40px; padding: 60px; box-shadow: 0 20px 40px rgba(0,0,0,0.02); margin-top: 40px; }
+        .theme-bento .pf-role { background: #f1f5f9; padding: 8px 16px; border-radius: 100px; color: #475569; letter-spacing: 0; }
+        .theme-bento .pf-name { letter-spacing: -2px; font-weight: 800; font-size: 5vw; }
+        .theme-bento .pf-profile-img { width: 260px; height: 260px; border-radius: 50%; }
+        .theme-bento .editable-img-wrapper.profile-wrap { border-radius: 50%; }
+        .theme-bento .pf-contact-btn { background: #000; color: white; padding: 18px 36px; border-radius: 100px; }
+        .theme-bento .pf-project-card { background: white; border-radius: 30px; padding: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.02); }
+        .theme-bento .pf-project-img { height: 220px; border-radius: 20px; }
+        
+        .theme-corpBlue { background: #ffffff; color: #1e3a8a; font-family: 'Inter', sans-serif; }
+        .theme-corpBlue .pf-role { background: #eff6ff; color: #2563eb; padding: 6px 12px; border-radius: 4px; }
+        .theme-corpBlue .pf-name { font-size: 5vw; font-weight: 800; }
+        .theme-corpBlue .pf-profile-img { width: 280px; height: 280px; border-radius: 8px; box-shadow: -10px -10px 0 #bfdbfe; }
+        .theme-corpBlue .pf-contact-btn { background: #1e3a8a; color: white; padding: 14px 28px; border-radius: 6px; }
+        .theme-corpBlue .pf-project-card { border: 1px solid #e2e8f0; border-radius: 6px; }
+        .theme-corpBlue .pf-project-img { height: 200px; border-bottom: 3px solid #2563eb; }
+        .theme-corpBlue .pf-project-info { padding: 20px; }
+
+        .theme-cyber { background: #09090b; color: #e4e4e7; font-family: 'Space Grotesk', sans-serif; background-image: linear-gradient(rgba(6,182,212,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(6,182,212,0.04) 1px, transparent 1px); background-size: 30px 30px; }
+        .theme-cyber .pf-role { color: #06b6d4; text-shadow: 0 0 8px rgba(6,182,212,0.4); }
+        .theme-cyber .pf-name { font-size: 5vw; text-transform: uppercase; font-weight: 700; }
+        .theme-cyber .pf-profile-img { width: 280px; height: 280px; border: 2px solid #06b6d4; box-shadow: 8px 8px 0px rgba(6,182,212,0.2); }
+        .theme-cyber .pf-contact-btn { background: #06b6d4; color: #000; padding: 16px 32px; box-shadow: 0 0 15px rgba(6,182,212,0.3); }
+        .theme-cyber .pf-project-card { background: rgba(0,0,0,0.4); border: 1px solid #27272a; }
+        .theme-cyber .pf-project-img { height: 200px; }
+        .theme-cyber .pf-project-info { padding: 20px; }
+        .theme-cyber .pf-project-title { color: #06b6d4; }
+
+        .theme-eco { background: #f0fdf4; color: #14532d; font-family: 'Inter', sans-serif; }
+        .theme-eco .pf-role { color: #16a34a; }
+        .theme-eco .pf-name { font-size: 5vw; font-weight: 700; color: #14532d; }
+        .theme-eco .pf-profile-img { width: 300px; height: 350px; border-radius: 60px 10px 60px 10px; }
+        .theme-eco .editable-img-wrapper.profile-wrap { border-radius: 60px 10px 60px 10px; }
+        .theme-eco .pf-contact-btn { background: #16a34a; color: white; padding: 16px 32px; border-radius: 12px; }
+        .theme-eco .pf-project-card { background: white; border-radius: 20px; padding: 15px; border: 1px solid #dcfce7; }
+        .theme-eco .pf-project-img { height: 220px; border-radius: 12px; }
+
+        .theme-agency { background: #ff4757; color: #ffffff; font-family: 'Inter', sans-serif; }
+        .theme-agency .pf-role { background: #000; color: #fff; padding: 4px 12px; font-size: 12px; }
+        .theme-agency .pf-name { font-size: 6vw; font-weight: 800; line-height: 0.9; letter-spacing: -3px; }
+        .theme-agency .pf-profile-img { width: 350px; height: 480px; border-radius: 0 80px 0 80px; box-shadow: -15px 15px 0 #000; }
+        .theme-agency .pf-contact-btn { background: #000; color: #fff; padding: 18px 36px; border-radius: 50px; }
+        .theme-agency .pf-project-card { background: #000; padding: 20px; border-radius: 24px; color: white;}
+        .theme-agency .pf-project-img { height: 280px; border-radius: 16px; }
+        .theme-agency .pf-project-info { padding: 20px; }
+
+        .theme-brutalist { background: #ffffff; color: #000000; font-family: 'Inter', sans-serif; }
+        .theme-brutalist .pf-container { border: 10px solid #000; padding: 40px; background: #fff; margin-top: 40px; }
+        .theme-brutalist .pf-name { font-size: 6vw; font-weight: 800; text-transform: uppercase; }
+        .theme-brutalist .pf-profile-img { width: 300px; height: 350px; border: 4px solid #000; box-shadow: 10px 10px 0 #000; filter: grayscale(100%); }
+        .theme-brutalist .pf-contact-btn { background: #fff; color: #000; border: 4px solid #000; box-shadow: 6px 6px 0 #000; padding: 16px 32px; font-weight: 800; text-transform: uppercase; }
+        .theme-brutalist .pf-project-card { border: 4px solid #000; box-shadow: 8px 8px 0 #000; padding: 16px; background: #fff; }
+        .theme-brutalist .pf-project-img { height: 220px; border: 2px solid #000; filter: grayscale(100%); }
+
+        .theme-custom { background-color: var(--pf-bg); color: var(--pf-text); font-family: var(--pf-font); }
+        .theme-custom .pf-profile-img { width: 240px; height: 240px; border-radius: var(--pf-radius); }
+        .theme-custom .pf-contact-btn { background: var(--pf-accent); color: #fff; padding: 16px 32px; border-radius: var(--pf-radius); }
+        .theme-custom .pf-project-card { background: var(--pf-card-bg, #fff); border-radius: var(--pf-radius); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+
+        /* =========================================
+           6. RESPONSIVITÉ MOBILE & TABLETTE
+           ========================================= */
+        @media (max-width: 1024px) {
+            body, #app-container { flex-direction: column; }
+            
+            /* L'Éditeur passe EN HAUT */
+            .editor-panel { width: 100%; height: 50dvh; max-height: 50dvh; border-right: none; border-bottom: 1px solid var(--ui-border); box-shadow: 0 5px 15px rgba(0,0,0,0.1); z-index: 100; flex: none; }
+            
+            /* Le Portfolio passe EN BAS */
+            .preview-wrapper { width: 100%; height: 50dvh; max-height: 50dvh; padding: 0; flex: none; }
+            .browser-mockup { border-radius: 0; box-shadow: none; height: 100%; }
+            
+            /* Ajustements stricts pour mobile */
+            .pf-container { padding: 30px 15px !important; width: 100% !important; display: block !important; }
+            .pf-hero { flex-direction: column !important; text-align: center; gap: 20px; min-height: auto; margin-bottom: 40px; width: 100% !important; position: relative !important; padding: 20px !important;}
+            .pf-hero-content { display: flex; flex-direction: column; align-items: center; width: 100% !important;}
+            .pf-name { font-size: 32px !important; letter-spacing: 0 !important; }
+            .pf-bio { font-size: 15px !important; }
+            
+            .pf-hero-img-wrap { order: -1 !important; margin-bottom: 20px; } 
+            .pf-profile-img { width: 200px !important; height: 200px !important; border-radius: 50% !important; box-shadow: none !important; margin: 0 auto; filter: none !important; border: 3px solid #ccc !important;}
+            .editable-img-wrapper.profile-wrap { width: 200px !important; height: 200px !important; border-radius: 50% !important; }
+            
+            .pf-projects-wrap { width: 100% !important; padding: 0 !important;}
+            .pf-projects { display: grid !important; grid-template-columns: 1fr !important; gap: 24px !important; }
+            
+            .pf-project-card { flex-direction: column !important; padding: 15px !important; }
+            .editable-img-wrapper { width: 100% !important; height: 200px !important; }
+            .pf-project-img { width: 100% !important; height: 200px !important; }
+            .pf-project-info { width: 100% !important; padding: 15px 0 !important; }
+            
+            .theme-brutalist .pf-container { border-width: 4px; padding: 15px !important; margin-top: 10px; }
+        }
+
+        /* =========================================
+           7. MOTEUR D'ANIMATIONS (SCROLL)
+           ========================================= */
+        .anim-el { opacity: 0; will-change: transform, opacity, filter; transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1); }
+        .anim-fadeUp .anim-el { transform: translateY(50px); }
+        .anim-slide .anim-el:nth-child(odd) { transform: translateX(-50px); }
+        .anim-slide .anim-el:nth-child(even) { transform: translateX(50px); }
+        .anim-blur .anim-el { filter: blur(15px); transform: scale(1.05); }
+        .anim-flip .anim-el { transform: perspective(1000px) rotateX(40deg); transform-origin: top; }
+        .anim-scaleDown .anim-el { transform: scale(1.1); }
+        .anim-rotateIn .anim-el { transform: rotate(5deg) translateY(40px); }
+        .anim-bounce .anim-el { transform: translateY(60px); transition-timing-function: cubic-bezier(0.68, -0.55, 0.26, 1.55); }
+
+        .anim-fadeUp .anim-el.is-visible, .anim-slide .anim-el.is-visible,
+        .anim-blur .anim-el.is-visible, .anim-flip .anim-el.is-visible,
+        .anim-scaleDown .anim-el.is-visible, .anim-rotateIn .anim-el.is-visible,
+        .anim-bounce .anim-el.is-visible { opacity: 1; transform: translate(0) scale(1) rotate(0); filter: blur(0); }
+
+    </style>
+</head>
+<body class="">
+
+    <div id="security-screen" style="display: none;">
+        <div class="security-box">
+            <i class="ri-shield-keyhole-line" style="font-size: 48px; color: #06b6d4;"></i>
+            <h2 style="margin: 20px 0 10px; font-weight: 700;">Studio Déverrouillage</h2>
+            <p style="font-size: 13px; color: #888;">Entrez votre clé d'activation pour accéder au constructeur.</p>
+            <input type="password" id="access-key" class="security-input" placeholder="••••••••">
+            <button class="btn btn-primary" onclick="checkAccess()" style="background: #06b6d4; color: black; border-radius: 8px;">Se connecter</button>
+            <p id="error-msg" style="color: #ef4444; margin-top: 15px; font-size: 12px; display: none;">Clé invalide. Accès restreint.</p>
+        </div>
+    </div>
+
+    <div id="app-container" style="display: flex;">
+        <aside class="editor-panel">
+            <div class="editor-header">
+                <h1>SaaS Studio V10</h1>
+                
+                <div class="header-actions">
+                    <button class="btn-icon" id="theme-toggle-btn" onclick="toggleEditorTheme()" title="Mode Sombre/Clair"><i class="ri-moon-line"></i></button>
+
+                    <div class="dropdown" id="export-dropdown-wrapper">
+                        <button class="btn" style="background: #10b981; color: white; padding: 8px 12px;" onclick="toggleExportMenu()">
+                            <i class="ri-download-cloud-line"></i> Exporter <i class="ri-arrow-down-s-line"></i>
+                        </button>
+                        <div class="dropdown-menu show" id="export-menu">
+                            <button class="dropdown-item" onclick="downloadEditorFile()"><i class="ri-code-line"></i> Télécharger l'Éditeur</button>
+                            <button class="dropdown-item" onclick="exportPortfolio()"><i class="ri-rocket-line"></i> Exporter le Portfolio</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('tab-data')">Données</button>
+                <button class="tab-btn" onclick="switchTab('tab-style')">Thèmes &amp; Layout</button>
+                <button class="tab-btn" onclick="switchTab('tab-anim')">Anim</button>
+            </div>
+
+            <div class="editor-content">
+                <div id="tab-data" class="tab-pane active">
+                    <div class="section-title">Profil Graphique</div>
+                    <div class="input-group"><label>Nom Complet</label><input type="text" id="inp-name" class="input-control" oninput="updateData('name', this.value)"></div>
+                    <div class="input-group"><label>Titre / Spécialité</label><input type="text" id="inp-role" class="input-control" oninput="updateData('role', this.value)"></div>
+                    <div class="input-group"><label>Présentation</label><textarea id="inp-bio" class="input-control" oninput="updateData('bio', this.value)"></textarea></div>
+
+                    <div style="background: var(--ui-surface); border: 1px solid var(--ui-border); padding: 10px; border-radius: 8px; font-size: 11px; color: var(--ui-text); margin-bottom: 20px;">
+                        <i class="ri-lightbulb-flash-line" style="color: #10b981;"></i> <strong>Images :</strong> Cliquez directement sur les photos dans l'aperçu pour les remplacer depuis votre galerie !
+                    </div>
+
+                    <div class="section-title">Mes Réalisations</div>
+                    <div id="editor-projects-list">
+                <div class="project-edit-card">
+                    <button class="btn btn-danger" style="position:absolute; top:12px; right:12px;" onclick="deleteProject(1)"><i class="ri-delete-bin-line"></i></button>
+                    <div class="inline-uploader">
+                        <img src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&amp;fit=crop&amp;w=800&amp;q=80" class="inline-img-preview">
+                        <button class="btn btn-outline" style="margin-top:0; padding:6px; font-size:11px;" onclick="openCanvasImagePicker('project', 1)">Remplacer l'image</button>
+                    </div>
+                    <input type="text" class="input-control" style="margin-bottom:8px;" value="Analyse On-Chain SUI" oninput="updateProjectData(1, 'title', this.value)">
+                    <textarea class="input-control" style="min-height:50px; font-size:12px;" oninput="updateProjectData(1, 'desc', this.value)">Développement d'un journal de trading automatisé.</textarea>
+                </div>
+            
+                <div class="project-edit-card">
+                    <button class="btn btn-danger" style="position:absolute; top:12px; right:12px;" onclick="deleteProject(2)"><i class="ri-delete-bin-line"></i></button>
+                    <div class="inline-uploader">
+                        <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&amp;fit=crop&amp;w=800&amp;q=80" class="inline-img-preview">
+                        <button class="btn btn-outline" style="margin-top:0; padding:6px; font-size:11px;" onclick="openCanvasImagePicker('project', 2)">Remplacer l'image</button>
+                    </div>
+                    <input type="text" class="input-control" style="margin-bottom:8px;" value="Dynace Global" oninput="updateProjectData(2, 'title', this.value)">
+                    <textarea class="input-control" style="min-height:50px; font-size:12px;" oninput="updateProjectData(2, 'desc', this.value)">Création de tunnels de prospection digitale performants.</textarea>
+                </div>
+            </div>
+                    <button class="btn btn-outline" onclick="addProject()"><i class="ri-add-line"></i> Ajouter un projet</button>
+                </div>
+
+                <div id="tab-style" class="tab-pane">
+                    <div class="section-title" style="color: #3b82f6;"><i class="ri-layout-masonry-line"></i> 1. Architecture &amp; Disposition</div>
+                    <div class="layout-grid" id="layout-catalog">
+                <div class="layout-card active" onclick="selectLayout('classic')" id="layout-classic">
+                    <i class="ri-layout-left-line layout-icon"></i>
+                    <div class="theme-name">Classique</div>
+                </div>
+            
+                <div class="layout-card " onclick="selectLayout('reverse')" id="layout-reverse">
+                    <i class="ri-layout-right-line layout-icon"></i>
+                    <div class="theme-name">Inversé</div>
+                </div>
+            
+                <div class="layout-card " onclick="selectLayout('centered')" id="layout-centered">
+                    <i class="ri-layout-top-line layout-icon"></i>
+                    <div class="theme-name">Centré Focus</div>
+                </div>
+            
+                <div class="layout-card " onclick="selectLayout('split')" id="layout-split">
+                    <i class="ri-layout-column-line layout-icon"></i>
+                    <div class="theme-name">Split 50/50</div>
+                </div>
+            
+                <div class="layout-card " onclick="selectLayout('sidebar')" id="layout-sidebar">
+                    <i class="ri-layout-5-line layout-icon"></i>
+                    <div class="theme-name">Menu Latéral</div>
+                </div>
+            
+                <div class="layout-card " onclick="selectLayout('herobg')" id="layout-herobg">
+                    <i class="ri-image-line layout-icon"></i>
+                    <div class="theme-name">Immersif BG</div>
+                </div>
+            
+                <div class="layout-card " onclick="selectLayout('zigzag')" id="layout-zigzag">
+                    <i class="ri-layout-row-line layout-icon"></i>
+                    <div class="theme-name">Zigzag Alterné</div>
+                </div>
+            
+                <div class="layout-card " onclick="selectLayout('minimal')" id="layout-minimal">
+                    <i class="ri-text layout-icon"></i>
+                    <div class="theme-name">Minimal Texte</div>
+                </div>
+            
+                <div class="layout-card " onclick="selectLayout('masonry')" id="layout-masonry">
+                    <i class="ri-layout-masonry-line layout-icon"></i>
+                    <div class="theme-name">Grille Maçonnerie</div>
+                </div>
+            
+                <div class="layout-card " onclick="selectLayout('custom')" id="layout-custom">
+                    <i class="ri-settings-4-line layout-icon"></i>
+                    <div class="theme-name">Custom Builder</div>
+                </div>
+            </div>
+
+                    <div class="section-title" style="color: #8b5cf6;"><i class="ri-palette-line"></i> 2. Palette &amp; Style Visuel</div>
+                    <div class="theme-grid" id="theme-catalog">
+                <div class="theme-card active" onclick="selectTheme('luxury')" id="theme-luxury">
+                    <div class="theme-preview-box" style="background: linear-gradient(135deg, #050505 50%, #d4af37 50%)"></div>
+                    <div class="theme-name">Prestige Gold</div>
+                    <div class="theme-cat">Élite</div>
+                </div>
+            
+                <div class="theme-card " onclick="selectTheme('bento')" id="theme-bento">
+                    <div class="theme-preview-box" style="background: linear-gradient(135deg, #f4f5f7 50%, #000000 50%)"></div>
+                    <div class="theme-name">Bento Grid</div>
+                    <div class="theme-cat">Moderne</div>
+                </div>
+            
+                <div class="theme-card " onclick="selectTheme('corpBlue')" id="theme-corpBlue">
+                    <div class="theme-preview-box" style="background: linear-gradient(135deg, #ffffff 50%, #1e3a8a 50%)"></div>
+                    <div class="theme-name">Corporate Trust</div>
+                    <div class="theme-cat">Business</div>
+                </div>
+            
+                <div class="theme-card " onclick="selectTheme('cyber')" id="theme-cyber">
+                    <div class="theme-preview-box" style="background: linear-gradient(135deg, #09090b 50%, #06b6d4 50%)"></div>
+                    <div class="theme-name">Cyber Net</div>
+                    <div class="theme-cat">Digital</div>
+                </div>
+            
+                <div class="theme-card " onclick="selectTheme('eco')" id="theme-eco">
+                    <div class="theme-preview-box" style="background: linear-gradient(135deg, #f0fdf4 50%, #16a34a 50%)"></div>
+                    <div class="theme-name">Nature Soft</div>
+                    <div class="theme-cat">Zen</div>
+                </div>
+            
+                <div class="theme-card " onclick="selectTheme('sunset')" id="theme-sunset">
+                    <div class="theme-preview-box" style="background: linear-gradient(135deg, #ffedd5 50%, #db2777 50%)"></div>
+                    <div class="theme-name">Sunset Creative</div>
+                    <div class="theme-cat">Vibrant</div>
+                </div>
+            
+                <div class="theme-card " onclick="selectTheme('agency')" id="theme-agency">
+                    <div class="theme-preview-box" style="background: linear-gradient(135deg, #ff4757 50%, #ffffff 50%)"></div>
+                    <div class="theme-name">Studio Bold</div>
+                    <div class="theme-cat">Asymétrique</div>
+                </div>
+            
+                <div class="theme-card " onclick="selectTheme('brutalist')" id="theme-brutalist">
+                    <div class="theme-preview-box" style="background: linear-gradient(135deg, #ffffff 50%, #000000 50%)"></div>
+                    <div class="theme-name">Brutalist Raw</div>
+                    <div class="theme-cat">Contrast</div>
+                </div>
+            
+                <div class="theme-card " onclick="selectTheme('custom')" id="theme-custom">
+                    <div class="theme-preview-box" style="background: linear-gradient(135deg, #e2e8f0 50%, #3b82f6 50%)"></div>
+                    <div class="theme-name">Custom Builder</div>
+                    <div class="theme-cat">Manuel</div>
+                </div>
+            </div>
+
+                    <div id="custom-builder-controls">
+                        <div class="section-title">Configuration Custom</div>
+                        <div class="input-group"><label>Typographie</label><select class="select-control" onchange="updateCustom('font', this.value)"><option value="'Inter', sans-serif">Modern Line</option><option value="'Playfair Display', serif">Editorial</option><option value="'Space Grotesk', sans-serif">Web3</option></select></div>
+                        <div class="input-group"><label>Bordures</label><select class="select-control" onchange="updateCustom('radius', this.value)"><option value="0px">Carré</option><option value="12px" selected="">Arrondi</option><option value="40px">Courbe Totale</option></select></div>
+                        <div class="input-group"><label>Structure Custom (Hero)</label><select class="select-control" onchange="updateCustom('heroDir', this.value)"><option value="row">Côte à côte</option><option value="column">Empilé (Haut/Bas)</option><option value="row-reverse">Inversé</option></select></div>
+                    </div>
+                </div>
+
+                <div id="tab-anim" class="tab-pane">
+                    <div class="section-title">Comportements au Scroll</div>
+                    <div class="input-group">
+                        <label>Sélectionner le mode d'apparition (8 Effets)</label>
+                        <select class="select-control" onchange="updateAnimation(this.value)">
+                            <option value="blur" selected="">Blur Reveal (Cinéma)</option>
+                            <option value="fadeUp">Élévation Douce</option>
+                            <option value="slide">Glissement Latéral</option>
+                            <option value="flip">3D Flip-Up</option>
+                            <option value="scaleDown">Zoom Arrière</option>
+                            <option value="rotateIn">Rotation Légère</option>
+                            <option value="bounce">Rebond Élastique</option>
+                            <option value="none">Aucun effet</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="preview-wrapper">
+            <div class="browser-mockup">
+                <div class="browser-header">
+                    <div class="browser-dot" style="background:#ff5f56;"></div>
+                    <div class="browser-dot" style="background:#ffbd2e;"></div>
+                    <div class="browser-dot" style="background:#27c93f;"></div>
+                </div>
+                
+                <div class="portfolio-viewport theme-luxury layout-classic anim-blur" id="portfolio-viewport">
+                <div class="pf-container">
+                    <section class="pf-hero">
+                        <div class="pf-hero-content anim-el">
+                            <span class="pf-role">CEO @ Mental Trading | Stratégie Digitale</span>
+                            <h1 class="pf-name">Brandon Mballa</h1>
+                            <p class="pf-bio">Je développe des architectures de trading institutionnel et des stratégies d'acquisition ciblées. Spécialisé en analyse on-chain.</p>
+                            <a href="#" class="pf-contact-btn">Démarrer le projet</a>
+                        </div>
+                        <div class="pf-hero-img-wrap anim-el">
+                            <div class="editable-img-wrapper profile-wrap" onclick="openCanvasImagePicker('profile')">
+                                <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&amp;fit=crop&amp;w=800&amp;q=80" class="pf-profile-img">
+                            </div>
+                        </div>
+                    </section>
+                    
+                    <div class="pf-projects-wrap">
+                        <h2 class="pf-section-title anim-el">Travaux &amp; Projets</h2>
+                        <div class="pf-projects">
+                <article class="pf-project-card anim-el">
+                    <div class="editable-img-wrapper" onclick="openCanvasImagePicker('project', 1)">
+                        <img src="https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&amp;fit=crop&amp;w=800&amp;q=80" class="pf-project-img">
+                    </div>
+                    <div class="pf-project-info">
+                        <h3 class="pf-project-title">Analyse On-Chain SUI</h3>
+                        <p class="pf-project-desc">Développement d'un journal de trading automatisé.</p>
+                    </div>
+                </article>
+            
+                <article class="pf-project-card anim-el is-visible">
+                    <div class="editable-img-wrapper" onclick="openCanvasImagePicker('project', 2)">
+                        <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&amp;fit=crop&amp;w=800&amp;q=80" class="pf-project-img">
+                    </div>
+                    <div class="pf-project-info">
+                        <h3 class="pf-project-title">Dynace Global</h3>
+                        <p class="pf-project-desc">Création de tunnels de prospection digitale performants.</p>
+                    </div>
+                </article>
+            </div>
+                    </div>
+                </div>
+            </div>
+            </div>
+        </main>
+    </div>
+
+    <input type="file" id="global-file-input" accept="image/*" style="position: absolute; left: -9999px;">
+
+    <script>
+        const ACTIVATION_KEY = "MENTAL2026";
+
+        function checkAccess() {
+            const input = document.getElementById('access-key').value;
+            if (input === ACTIVATION_KEY) {
+                document.getElementById('security-screen').style.display = 'none';
+                document.getElementById('app-container').style.display = 'flex';
+            } else {
+                document.getElementById('error-msg').style.display = 'block';
+            }
+        }
+
+        /* =========================================
+           ÉTAT & DONNÉES
+           ========================================= */
+        const state = {
+            activeTheme: 'luxury',
+            activeLayout: 'classic',
+            activeAnim: 'blur',
+            data: {
+                name: 'Brandon Mballa',
+                role: 'CEO @ Mental Trading | Stratégie Digitale',
+                bio: 'Je développe des architectures de trading institutionnel et des stratégies d\'acquisition ciblées. Spécialisé en analyse on-chain.',
+                profileImg: 'https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80'
+            },
+            projects: [
+                { id: 1, title: 'Analyse On-Chain SUI', desc: 'Développement d\'un journal de trading automatisé.', img: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?auto=format&fit=crop&w=800&q=80' },
+                { id: 2, title: 'Dynace Global', desc: 'Création de tunnels de prospection digitale performants.', img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=800&q=80' }
+            ],
+            custom: { font: "'Inter', sans-serif", radius: "12px", heroDir: "row" }
+        };
+
+        const themeCatalogData = [
+            { id: 'luxury', name: 'Prestige Gold', cat: 'Élite', c1: '#050505', c2: '#d4af37' },
+            { id: 'bento', name: 'Bento Grid', cat: 'Moderne', c1: '#f4f5f7', c2: '#000000' },
+            { id: 'corpBlue', name: 'Corporate Trust', cat: 'Business', c1: '#ffffff', c2: '#1e3a8a' },
+            { id: 'cyber', name: 'Cyber Net', cat: 'Digital', c1: '#09090b', c2: '#06b6d4' },
+            { id: 'eco', name: 'Nature Soft', cat: 'Zen', c1: '#f0fdf4', c2: '#16a34a' },
+            { id: 'sunset', name: 'Sunset Creative', cat: 'Vibrant', c1: '#ffedd5', c2: '#db2777' },
+            { id: 'agency', name: 'Studio Bold', cat: 'Asymétrique', c1: '#ff4757', c2: '#ffffff' },
+            { id: 'brutalist', name: 'Brutalist Raw', cat: 'Contrast', c1: '#ffffff', c2: '#000000' },
+            { id: 'custom', name: 'Custom Builder', cat: 'Manuel', c1: '#e2e8f0', c2: '#3b82f6' }
+        ];
+
+        const layoutCatalogData = [
+            { id: 'classic', name: 'Classique', icon: 'ri-layout-left-line' },
+            { id: 'reverse', name: 'Inversé', icon: 'ri-layout-right-line' },
+            { id: 'centered', name: 'Centré Focus', icon: 'ri-layout-top-line' },
+            { id: 'split', name: 'Split 50/50', icon: 'ri-layout-column-line' },
+            { id: 'sidebar', name: 'Menu Latéral', icon: 'ri-layout-5-line' },
+            { id: 'herobg', name: 'Immersif BG', icon: 'ri-image-line' },
+            { id: 'zigzag', name: 'Zigzag Alterné', icon: 'ri-layout-row-line' },
+            { id: 'minimal', name: 'Minimal Texte', icon: 'ri-text' },
+            { id: 'masonry', name: 'Grille Maçonnerie', icon: 'ri-layout-masonry-line' },
+            { id: 'custom', name: 'Custom Builder', icon: 'ri-settings-4-line' }
+        ];
+
+        let scrollObserver = null;
+        let activeImageContext = { type: null, id: null };
+
+        /* =========================================
+           MOTEUR DE RENDU
+           ========================================= */
+        function render() {
+            const viewport = document.getElementById('portfolio-viewport');
+            viewport.className = `portfolio-viewport theme-${state.activeTheme} layout-${state.activeLayout} anim-${state.activeAnim}`;
+
+            if (state.activeTheme === 'custom' || state.activeLayout === 'custom') {
+                viewport.style.setProperty('--pf-font', state.custom.font);
+                viewport.style.setProperty('--pf-radius', state.custom.radius);
+                viewport.style.setProperty('--pf-hero-dir', state.custom.heroDir);
+            } else { viewport.removeAttribute('style'); }
+
+            let projectsHTML = state.projects.map(p => `
+                <article class="pf-project-card anim-el">
+                    <div class="editable-img-wrapper" onclick="openCanvasImagePicker('project', ${p.id})">
+                        <img src="${p.img}" class="pf-project-img">
+                    </div>
+                    <div class="pf-project-info">
+                        <h3 class="pf-project-title">${p.title || 'Titre du Projet'}</h3>
+                        <p class="pf-project-desc">${p.desc || 'Aucune description disponible.'}</p>
+                    </div>
+                </article>
+            `).join('');
+
+            viewport.innerHTML = `
+                <div class="pf-container">
+                    <section class="pf-hero">
+                        <div class="pf-hero-content anim-el">
+                            <span class="pf-role">${state.data.role}</span>
+                            <h1 class="pf-name">${state.data.name}</h1>
+                            <p class="pf-bio">${state.data.bio}</p>
+                            <a href="#" class="pf-contact-btn">Démarrer le projet</a>
+                        </div>
+                        <div class="pf-hero-img-wrap anim-el">
+                            <div class="editable-img-wrapper profile-wrap" onclick="openCanvasImagePicker('profile')">
+                                <img src="${state.data.profileImg}" class="pf-profile-img">
+                            </div>
+                        </div>
+                    </section>
+                    
+                    <div class="pf-projects-wrap">
+                        <h2 class="pf-section-title anim-el">Travaux & Projets</h2>
+                        <div class="pf-projects">${projectsHTML}</div>
+                    </div>
+                </div>
+            `;
+            bindScrollAnimations();
+        }
+
+        function bindScrollAnimations() {
+            if (state.activeAnim === 'none') { document.querySelectorAll('.anim-el').forEach(el => el.style.opacity = '1'); return; }
+            if (scrollObserver) scrollObserver.disconnect();
+            scrollObserver = new IntersectionObserver(entries => { entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('is-visible'); else entry.target.classList.remove('is-visible'); }); }, { root: document.getElementById('portfolio-viewport'), threshold: 0.1 });
+            document.querySelectorAll('.anim-el').forEach(el => scrollObserver.observe(el));
+        }
+
+        /* =========================================
+           INTERFACE DE CONFIGURATION
+           ========================================= */
+        function initEditor() {
+            document.getElementById('inp-name').value = state.data.name;
+            document.getElementById('inp-role').value = state.data.role;
+            document.getElementById('inp-bio').value = state.data.bio;
+
+            document.getElementById('layout-catalog').innerHTML = layoutCatalogData.map(l => `
+                <div class="layout-card ${state.activeLayout === l.id ? 'active' : ''}" onclick="selectLayout('${l.id}')" id="layout-${l.id}">
+                    <i class="${l.icon} layout-icon"></i>
+                    <div class="theme-name">${l.name}</div>
+                </div>
+            `).join('');
+
+            document.getElementById('theme-catalog').innerHTML = themeCatalogData.map(t => `
+                <div class="theme-card ${state.activeTheme === t.id ? 'active' : ''}" onclick="selectTheme('${t.id}')" id="theme-${t.id}">
+                    <div class="theme-preview-box" style="background: linear-gradient(135deg, ${t.c1} 50%, ${t.c2} 50%)"></div>
+                    <div class="theme-name">${t.name}</div>
+                    <div class="theme-cat">${t.cat}</div>
+                </div>
+            `).join('');
+
+            renderEditorProjects();
+        }
+
+        function renderEditorProjects() {
+            document.getElementById('editor-projects-list').innerHTML = state.projects.map(p => `
+                <div class="project-edit-card">
+                    <button class="btn btn-danger" style="position:absolute; top:12px; right:12px;" onclick="deleteProject(${p.id})"><i class="ri-delete-bin-line"></i></button>
+                    <div class="inline-uploader">
+                        <img src="${p.img}" class="inline-img-preview">
+                        <button class="btn btn-outline" style="margin-top:0; padding:6px; font-size:11px;" onclick="openCanvasImagePicker('project', ${p.id})">Remplacer l'image</button>
+                    </div>
+                    <input type="text" class="input-control" style="margin-bottom:8px;" value="${p.title}" oninput="updateProjectData(${p.id}, 'title', this.value)">
+                    <textarea class="input-control" style="min-height:50px; font-size:12px;" oninput="updateProjectData(${p.id}, 'desc', this.value)">${p.desc}</textarea>
+                </div>
+            `).join('');
+        }
+
+        function updateData(key, value) { state.data[key] = value; render(); }
+        function updateCustom(key, value) { state.custom[key] = value; render(); }
+        function updateAnimation(val) { state.activeAnim = val; render(); }
+        function updateProjectData(id, field, value) { const p = state.projects.find(proj => proj.id === id); if (p) { p[field] = value; render(); } }
+        
+        function addProject() { state.projects.push({ id: Date.now(), title: 'Nouveau projet', desc: 'Description...', img: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=800&q=80' }); renderEditorProjects(); render(); }
+        function deleteProject(id) { state.projects = state.projects.filter(p => p.id !== id); renderEditorProjects(); render(); }
+
+        function selectTheme(themeId) {
+            state.activeTheme = themeId;
+            document.querySelectorAll('.theme-card').forEach(c => c.classList.remove('active'));
+            document.getElementById(`theme-${themeId}`).classList.add('active');
+            checkCustomBuilderVisibility(); render();
+        }
+
+        function selectLayout(layoutId) {
+            state.activeLayout = layoutId;
+            document.querySelectorAll('.layout-card').forEach(c => c.classList.remove('active'));
+            document.getElementById(`layout-${layoutId}`).classList.add('active');
+            checkCustomBuilderVisibility(); render();
+        }
+
+        function checkCustomBuilderVisibility() {
+            document.getElementById('custom-builder-controls').style.display = (state.activeTheme === 'custom' || state.activeLayout === 'custom') ? 'block' : 'none';
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+            event.target.classList.add('active'); document.getElementById(tabId).classList.add('active');
+        }
+
+        /* =========================================
+           NOUVEAU: DROPDOWN MENU & DARK MODE
+           ========================================= */
+        function toggleExportMenu() {
+            document.getElementById('export-menu').classList.toggle('show');
+        }
+
+        window.onclick = function(event) {
+            if (!event.target.closest('#export-dropdown-wrapper')) {
+                const dropdowns = document.getElementsByClassName("dropdown-menu");
+                for (let i = 0; i < dropdowns.length; i++) {
+                    if (dropdowns[i].classList.contains('show')) dropdowns[i].classList.remove('show');
+                }
+            }
+        }
+
+        function toggleEditorTheme() {
+            const body = document.body;
+            body.classList.toggle('editor-dark-mode');
+            const btn = document.getElementById('theme-toggle-btn');
+            if (body.classList.contains('editor-dark-mode')) {
+                btn.innerHTML = '<i class="ri-sun-line"></i>';
+            } else {
+                btn.innerHTML = '<i class="ri-moon-line"></i>';
+            }
+        }
+
+        /* =========================================
+           UPLOAD IMAGE ON-CANVAS DIRECT
+           ========================================= */
+        const fileInput = document.getElementById('global-file-input');
+        
+        function openCanvasImagePicker(type, id = null) {
+            activeImageContext.type = type;
+            activeImageContext.id = id;
+            fileInput.value = ''; 
+            fileInput.click();
+        }
+
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    if (activeImageContext.type === 'profile') {
+                        state.data.profileImg = evt.target.result;
+                    } else if (activeImageContext.type === 'project') {
+                        const p = state.projects.find(proj => proj.id === activeImageContext.id);
+                        if (p) p.img = evt.target.result;
+                    }
+                    renderEditorProjects();
+                    render();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        /* =========================================
+           EXPORTATION
+           ========================================= */
+        function downloadEditorFile() {
+            const fullCode = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+            const blob = new Blob([fullCode], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = 'Studio_Portfolio_Master_V10.html';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 100);
+        }
+
+        function exportPortfolio() {
+            const viewportHTML = document.getElementById('portfolio-viewport').outerHTML;
+            const styles = document.querySelector('style').outerHTML;
+            const fonts = `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,700&family=Plus+Jakarta+Sans:wght@400;600;800&family=Space+Grotesk:wght@400;700&family=Cinzel:wght@600;800&display=swap" rel="stylesheet">\n<link href="https://cdn.jsdelivr.net/npm/remixicon@3.5.0/fonts/remixicon.css" rel="stylesheet">`;
+            
+            const standaloneScript = `<script>const observer = new IntersectionObserver(entries => { entries.forEach(entry => { if (entry.isIntersecting) entry.target.classList.add('is-visible'); else entry.target.classList.remove('is-visible'); }); }, { threshold: 0.1 }); document.querySelectorAll('.anim-el').forEach(el => observer.observe(el));<\/script>`;
+
+            const finalHTML = `<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>${state.data.name} - Portfolio</title>
+    ${fonts}${styles}
+    <style> body { display: block; height: auto; overflow: auto; background: var(--ui-bg); } .portfolio-viewport { height: auto; min-height: 100vh; overflow-x: hidden; } .editable-img-wrapper::after { display: none !important; } .editable-img-wrapper { cursor: default; } </style>
+</head>
+<body>${viewportHTML}${standaloneScript}</body>
+</html>`;
+
+            const blob = new Blob([finalHTML], { type: 'text/html;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a'); a.href = url; a.download = 'Mon_Portfolio_Publie.html';
+            document.body.appendChild(a); a.click(); document.body.removeChild(a); setTimeout(() => URL.revokeObjectURL(url), 100);
+        }
+
+        document.getElementById('access-key').addEventListener('keypress', e => { if (e.key === 'Enter') checkAccess(); });
+
+        initEditor();
+        render();
+    </script>
+
+
+</body></html>
